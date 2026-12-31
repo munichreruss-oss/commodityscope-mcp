@@ -24,7 +24,7 @@
       "id": "my_desk",
       "name": "My Desk",
       "category": "workspace",
-      "description": "Free personal CommodityScope workspace with full published history, saved market shelves, comparison, heatmap and Daily Market Brief.",
+      "description": "Free personal CommodityScope workspace with 30-day and 90-day history windows for accounts created from 1 January 2027; accounts created and confirmed before that date keep the full published history. Includes saved market shelves, comparison, heatmap and Daily Market Brief.",
       "access": "free_account",
       "status": "available",
       "requires_account": true,
@@ -33,8 +33,12 @@
       "pricing_note": "Free to use; account registration required.",
       "url": "https://commodityscope.com/my-desk",
       "action_url": "https://commodityscope.com/desk/register",
-      "capabilities": ["full_published_history", "saved_shelves", "compare", "heatmap", "daily_market_brief"],
-      "notes": ["Sign in with a free CommodityScope account."]
+      "capabilities": ["history_30d", "history_90d", "full_published_history_legacy", "saved_shelves", "compare", "heatmap", "daily_market_brief"],
+      "notes": [
+        "Sign in with a free CommodityScope account.",
+        "Full published history is retained for accounts created and confirmed before 1 January 2027 00:00 MSK.",
+        "New accounts can view 30-day and 90-day history windows; for full-history requests contact desk@commodityscope.com."
+      ]
     },
     {
       "id": "partner_api",

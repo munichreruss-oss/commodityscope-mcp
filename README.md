@@ -25,6 +25,10 @@ is an informational catalog of CommodityScope services and access levels. It ret
 product metadata only — no market data — and it does not sell, authenticate or unlock
 paid services.
 
+The catalog describes My Desk's history policy: accounts created and confirmed before
+1 January 2027 keep the full published history, while accounts created from that date
+receive 30-day and 90-day history windows.
+
 Two transports implement the same contract:
 
 | Path | Transport |
@@ -263,7 +267,7 @@ as `mcp.php` and `public/mcp-services.json` as `mcp-services.json` in the docroo
 HTTP behaviour:
 
 - `POST` one JSON-RPC 2.0 object per request, `Content-Type: application/json`.
-- Server version `1.1.0`; supported protocol versions `2025-06-18`, `2025-03-26`,
+- Server version `1.2.0`; supported protocol versions `2025-06-18`, `2025-03-26`,
   `2024-11-05` (default `2025-06-18`).
 - `initialize` returns an `Mcp-Session-Id` header. Follow with
   `notifications/initialized` (202, empty body), then `tools/list` and

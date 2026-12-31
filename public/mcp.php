@@ -22,7 +22,7 @@ declare(strict_types=1);
 ini_set('display_errors', '0');
 
 const MCP_SERVER_NAME = 'commodityscope';
-const MCP_SERVER_VERSION = '1.1.0';
+const MCP_SERVER_VERSION = '1.2.0';
 const MCP_SITE_URL = 'https://commodityscope.com';
 const MCP_RATE_LIMIT = 120;
 const MCP_RATE_WINDOW = 3600;
@@ -35,7 +35,7 @@ const MCP_SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const MCP_INSTRUCTIONS = <<<'TEXT'
 CommodityScope publishes assessed prices for physical commodity markets, seaborne freight and delivered costs.
 
-Workflow: call search_markets to find a series, then get_market_window to read its newest published window. One call returns one series: 30 points for daily series, 6 for weekly or monthly. Do not ask for the whole board or a full history: neither is available here, and the full history lives in My Desk.
+Workflow: call search_markets to find a series, then get_market_window to read its newest published window. One call returns one series: 30 points for daily series, 6 for weekly or monthly. Do not ask for the whole board or a full history: neither is available here. Longer history is available in My Desk: accounts created from 1 January 2027 can view up to 90 days, while accounts created and confirmed before that date keep the full published history.
 
 Every answer carries build_id, the canonical url, the public series code and as_of. Cite series_url when it is present, otherwise the url; quote the assessment date, and keep the basis and unit attached to the number. These are published assessments, not live exchange quotes.
 
@@ -913,7 +913,7 @@ function mcp_tools(): array
         [
             'name' => 'get_market_window',
             'title' => 'Read one published series window',
-            'description' => 'Read the newest published window of exactly one series, identified by its slug from search_markets. Returns series metadata (name, slug, url, series_url, path, sector, family, public code, basis, currency, unit, frequency), the window (points, limit, first and last date) and points[] with date, mid, low and high. Daily series return 30 points; weekly and monthly series return 6. as_of is the assessment date of the last point. Full history and neighboring series are not available here — they live in My Desk. Cite series_url, and keep as_of, basis and unit attached to the number. Errors are returned as tool results with codes such as not_found, invalid_arguments, window_overflow or rate_limit.',
+            'description' => 'Read the newest published window of exactly one series, identified by its slug from search_markets. Returns series metadata (name, slug, url, series_url, path, sector, family, public code, basis, currency, unit, frequency), the window (points, limit, first and last date) and points[] with date, mid, low and high. Daily series return 30 points; weekly and monthly series return 6. as_of is the assessment date of the last point. Longer history and neighboring series are not available here — My Desk shows up to 90 days for accounts created from 1 January 2027, while accounts created and confirmed before that date keep the full published history. Cite series_url, and keep as_of, basis and unit attached to the number. Errors are returned as tool results with codes such as not_found, invalid_arguments, window_overflow or rate_limit.',
             'inputSchema' => [
                 'type' => 'object',
                 'properties' => [
@@ -941,7 +941,7 @@ function mcp_tools(): array
         [
             'name' => 'get_available_services',
             'title' => 'List available CommodityScope services',
-            'description' => 'List CommodityScope products and services with their access levels, status, price when public, and where to request or open access. Covers the free read-only MCP tools, the free My Desk account, the Partner API (free key on request), CS Laboratory (paid analytics: request access, 30 USDT per month, first 100 members, price forecast is experimental) and Custom Analysis (paid, scoped per request). Informational only: this server remains read-only and free; it does not authenticate, sell or unlock any paid service. Takes no arguments.',
+            'description' => 'List CommodityScope products and services with their access levels, status, price when public, and where to request or open access. Covers the free read-only MCP tools, the free My Desk account (30-day and 90-day history windows for new accounts; full published history for accounts created and confirmed before 1 January 2027), the Partner API (free key on request), CS Laboratory (paid analytics: request access, 30 USDT per month, first 100 members, price forecast is experimental) and Custom Analysis (paid, scoped per request). Informational only: this server remains read-only and free; it does not authenticate, sell or unlock any paid service. Takes no arguments.',
             'inputSchema' => ['type' => 'object', 'properties' => new stdClass(), 'additionalProperties' => false],
             'outputSchema' => mcp_output_services_schema(),
             'annotations' => ['title' => 'List available CommodityScope services', 'readOnlyHint' => true, 'openWorldHint' => false],
@@ -1065,7 +1065,7 @@ function mcp_run_tool(string $name, mixed $rawArgs): array
                 'series' => $card,
                 'window' => $series['window'],
                 'points' => $series['points'],
-                'note' => 'One newest published window only (30 daily points, 6 weekly or monthly points). The full history lives in My Desk. Cite `series_url` when it is present, otherwise `url`, and keep `as_of`, the basis and the unit attached to the number.',
+                'note' => 'One newest published window only (30 daily points, 6 weekly or monthly points). My Desk shows up to 90 days of history for accounts created from 1 January 2027; accounts created and confirmed before that date keep the full published history. Cite `series_url` when it is present, otherwise `url`, and keep `as_of`, the basis and the unit attached to the number.',
             ];
         case 'list_sectors':
             $summary = mcp_sector_summary();
