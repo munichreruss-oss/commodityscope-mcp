@@ -1,0 +1,99 @@
+{
+  "updated_at": "2026-12-31",
+  "services": [
+    {
+      "id": "commodityscope_mcp",
+      "name": "CommodityScope MCP",
+      "category": "market_data",
+      "description": "Free read-only MCP access to CommodityScope published assessments: catalog search, one published window of a selected series per call, and sector counts.",
+      "access": "free",
+      "status": "available",
+      "requires_account": false,
+      "requires_api_key": false,
+      "price": null,
+      "pricing_note": null,
+      "url": "https://commodityscope.com/tools/mcp",
+      "action_url": "https://commodityscope.com/mcp",
+      "capabilities": ["search_markets", "get_market_window", "list_sectors"],
+      "notes": [
+        "No account, subscription or API key is required.",
+        "Public window: 30 daily points or 6 weekly/monthly points per series."
+      ]
+    },
+    {
+      "id": "my_desk",
+      "name": "My Desk",
+      "category": "workspace",
+      "description": "Free personal CommodityScope workspace with full published history, saved market shelves, comparison, heatmap and Daily Market Brief.",
+      "access": "free_account",
+      "status": "available",
+      "requires_account": true,
+      "requires_api_key": false,
+      "price": null,
+      "pricing_note": "Free to use; account registration required.",
+      "url": "https://commodityscope.com/my-desk",
+      "action_url": "https://commodityscope.com/desk/register",
+      "capabilities": ["full_published_history", "saved_shelves", "compare", "heatmap", "daily_market_brief"],
+      "notes": ["Sign in with a free CommodityScope account."]
+    },
+    {
+      "id": "partner_api",
+      "name": "Partner API",
+      "category": "market_data",
+      "description": "REST feed for one published series per request: latest value and up to 45 observations with dates and units, linked to the public market page.",
+      "access": "free_api_key",
+      "status": "available",
+      "requires_account": false,
+      "requires_api_key": true,
+      "price": null,
+      "pricing_note": "Free API key; keys are issued on request by email.",
+      "url": "https://commodityscope.com/tools/api",
+      "action_url": "https://commodityscope.com/tools/api",
+      "capabilities": ["latest_value", "up_to_45_observations", "one_series_per_request"],
+      "notes": [
+        "Limit: 48 billable requests per key in a rolling 24 hours.",
+        "A key covers the series agreed when it is issued."
+      ]
+    },
+    {
+      "id": "cs_laboratory",
+      "name": "CS Laboratory",
+      "category": "analytics",
+      "description": "Private analytical workspace with daily market intelligence, price forecasting, arbitrage screening, correlation analysis and scenario simulation.",
+      "access": "paid_request_access",
+      "status": "early_access",
+      "requires_account": false,
+      "requires_api_key": false,
+      "price": {
+        "amount": 30,
+        "currency": "USDT",
+        "period": "month"
+      },
+      "pricing_note": "30 USDT per month; first 100 members; founding member access; USDT (TRC-20); no automatic renewal; access is granted manually after a request.",
+      "url": "https://commodityscope.com/laboratory",
+      "action_url": "https://commodityscope.com/laboratory#request",
+      "capabilities": ["market_intelligence", "price_forecast", "arbitrage_scanner", "correlation_engine", "scenario_simulator", "early_access_to_upcoming_modules"],
+      "notes": [
+        "Private analytical workspace, separate from the public MCP server.",
+        "Price Forecast is marked Experimental on the landing page.",
+        "Access to the CS Laboratory application is granted manually; this MCP server does not provide or unlock CS Laboratory tools."
+      ]
+    },
+    {
+      "id": "custom_analysis",
+      "name": "Custom Analysis",
+      "category": "analytics_service",
+      "description": "Paid custom analysis scoped to a decision: delivered cost, netback, voyage break-even, CBAM, production cost and cost curves, delivered in Excel.",
+      "access": "request_quote",
+      "status": "available",
+      "requires_account": false,
+      "requires_api_key": false,
+      "price": null,
+      "pricing_note": "Scoped and quoted per request.",
+      "url": "https://commodityscope.com/services",
+      "action_url": "https://commodityscope.com/services#request",
+      "capabilities": ["delivered_cost", "netback", "voyage_break_even", "cbam", "production_cost", "cost_curves"],
+      "notes": ["Paid custom analysis delivered in Excel; scope and price are agreed per request."]
+    }
+  ]
+}

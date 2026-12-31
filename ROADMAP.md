@@ -5,9 +5,10 @@ on feedback, security, and data-licensing constraints.
 
 ## Current: v1.x
 
-- Stable MCP contract: three read-only tools (`search_markets`,
+- Stable MCP contract: three read-only market-data tools (`search_markets`,
   `get_market_window`, `list_sectors`), one series per call, public windows of
-  30 daily or 6 weekly/monthly points.
+  30 daily or 6 weekly/monthly points, plus the free `get_available_services`
+  catalog of CommodityScope services and access levels (informational only).
 - Node.js stdio reference and PHP Streamable HTTP endpoint kept in parity.
 - Machine-readable discovery: server card, Official MCP Registry metadata,
   `outputSchema` and `structuredContent`.

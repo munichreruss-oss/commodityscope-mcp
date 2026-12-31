@@ -1,14 +1,20 @@
 /**
  * Tool surface of the CommodityScope MCP server.
  *
- * Three read-only tools, each returning the smallest answer that is still true:
+ * Three read-only market-data tools, each returning the smallest answer that is still true:
  *   search_markets      catalog metadata, no levels
  *   get_market_window   one published window, one series
  *   list_sectors        counts, no levels
+ * Plus a free catalog of CommodityScope services and their access levels:
+ *   get_available_services  product/service discovery, no market data
  *
- * All three follow the project's bulk rule: one call answers about one series and
+ * The market-data tools follow the project's bulk rule: one call answers about one series and
  * never hands out a board, a full history, or a machine-readable copy of the catalog.
  */
+
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import {
   DEFAULT_LIMIT,
@@ -22,6 +28,8 @@ import {
 const MAX_RESPONSE_BYTES = 64 * 1024;
 const DEFAULT_RATE_LIMIT = 120;
 const RATE_WINDOW_MS = 60 * 60 * 1000;
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SERVICES_FILE = path.join(REPO_ROOT, 'public', 'mcp-services.json');
 
 const NOTE_SEARCH =
   'Catalog metadata only: no levels, dates or history. Read one series with get_market_window. Every result has a stable `slug`, a public `code` when known, and a canonical `url`; `sector` is the commodity sector, `family` the publication grouping.';
@@ -29,6 +37,8 @@ const NOTE_WINDOW =
   'One newest published window only (30 daily points, 6 weekly or monthly points). The full history lives in My Desk. Cite `series_url` when it is present, otherwise `url`, and keep `as_of`, the basis and the unit attached to the number.';
 const NOTE_SECTORS =
   'Counts of published series per commodity sector and per publication family. `unassigned` and `unassigned_family` count rows whose catalog entry carries no such value. No levels and no dates.';
+const NOTE_SERVICES =
+  'Catalog of CommodityScope services and access levels. Informational only: the free MCP tools remain read-only and require no account, and paid or request-based services are activated separately at their URL. Capabilities describe each service; they are not tools of this server.';
 
 /** JSON Schema for one catalog card; mirrors the public MCP payload. */
 const CARD_SCHEMA = {
@@ -67,6 +77,39 @@ const POINT_SCHEMA = {
     mid: { type: ['number', 'null'] },
     low: { type: ['number', 'null'] },
     high: { type: ['number', 'null'] },
+  },
+  additionalProperties: false,
+};
+
+const SERVICE_PRICE_SCHEMA = {
+  type: ['object', 'null'],
+  required: ['amount', 'currency', 'period'],
+  properties: {
+    amount: { type: 'number' },
+    currency: { type: 'string' },
+    period: { type: 'string' },
+  },
+  additionalProperties: false,
+};
+
+const SERVICE_SCHEMA = {
+  type: 'object',
+  required: ['id', 'name', 'category', 'description', 'access', 'status', 'requires_account', 'requires_api_key', 'price', 'pricing_note', 'url', 'action_url', 'capabilities', 'notes'],
+  properties: {
+    id: { type: 'string' },
+    name: { type: 'string' },
+    category: { type: 'string' },
+    description: { type: 'string' },
+    access: { type: 'string' },
+    status: { type: 'string' },
+    requires_account: { type: 'boolean' },
+    requires_api_key: { type: 'boolean' },
+    price: SERVICE_PRICE_SCHEMA,
+    pricing_note: { type: ['string', 'null'] },
+    url: { type: 'string' },
+    action_url: { type: ['string', 'null'] },
+    capabilities: { type: 'array', items: { type: 'string' } },
+    notes: { type: 'array', items: { type: 'string' } },
   },
   additionalProperties: false,
 };
@@ -146,7 +189,49 @@ const OUTPUT_SCHEMAS = {
     },
     additionalProperties: false,
   },
+  get_available_services: {
+    type: 'object',
+    required: ['source', 'build_id', 'generated_at', 'updated_at', 'count', 'services', 'note'],
+    properties: {
+      source: { type: 'string' },
+      build_id: { type: 'string' },
+      generated_at: { type: ['string', 'null'] },
+      updated_at: { type: 'string' },
+      count: { type: 'integer', minimum: 0 },
+      services: { type: 'array', items: SERVICE_SCHEMA },
+      note: { type: 'string' },
+    },
+    additionalProperties: false,
+  },
 };
+
+/**
+ * Reads the public service catalog shipped beside the server code.
+ * The catalog contains product metadata only, never market data.
+ */
+function loadServicesCatalog() {
+  let raw;
+  try {
+    raw = readFileSync(SERVICES_FILE, 'utf8');
+  } catch (error) {
+    throw new PublicDataError('services_unavailable', `Cannot read the services catalog: ${error.message}`);
+  }
+  let catalog;
+  try {
+    catalog = JSON.parse(raw);
+  } catch {
+    throw new PublicDataError('services_unavailable', 'The services catalog is not valid JSON.');
+  }
+  if (
+    !catalog ||
+    typeof catalog !== 'object' ||
+    typeof catalog.updated_at !== 'string' ||
+    !Array.isArray(catalog.services)
+  ) {
+    throw new PublicDataError('services_unavailable', 'The services catalog is malformed.');
+  }
+  return catalog;
+}
 
 /**
  * Sliding-window limiter. In stdio the caller is the local user, but the same
@@ -322,6 +407,15 @@ export function listTools(catalog) {
       outputSchema: OUTPUT_SCHEMAS.list_sectors,
       annotations: { title: 'List catalog sectors and families', readOnlyHint: true, openWorldHint: false },
     },
+    {
+      name: 'get_available_services',
+      title: 'List available CommodityScope services',
+      description:
+        'List CommodityScope products and services with their access levels, status, price when public, and where to request or open access. Covers the free read-only MCP tools, the free My Desk account, the Partner API (free key on request), CS Laboratory (paid analytics: request access, 30 USDT per month, first 100 members, price forecast is experimental) and Custom Analysis (paid, scoped per request). Informational only: this server remains read-only and free; it does not authenticate, sell or unlock any paid service. Takes no arguments.',
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+      outputSchema: OUTPUT_SCHEMAS.get_available_services,
+      annotations: { title: 'List available CommodityScope services', readOnlyHint: true, openWorldHint: false },
+    },
   ];
 }
 
@@ -421,6 +515,17 @@ export function callTool(name, rawArgs, context) {
         unassigned_family: families.unassigned,
         families: families.families,
         note: NOTE_SECTORS,
+      };
+      break;
+    }
+    case 'get_available_services': {
+      const servicesCatalog = loadServicesCatalog();
+      payload = {
+        ...provenance,
+        updated_at: servicesCatalog.updated_at,
+        count: servicesCatalog.services.length,
+        services: servicesCatalog.services,
+        note: NOTE_SERVICES,
       };
       break;
     }

@@ -11,13 +11,19 @@ point to the published catalog and one series window at a time.
 [![CI](https://github.com/munichreruss-oss/commodityscope-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/munichreruss-oss/commodityscope-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Three tools:
+Four tools:
 
 | Tool | Returns | Never returns |
 | --- | --- | --- |
 | `search_markets` | Series metadata: name, `slug`, canonical `url`, public `code`, sector, family, basis, currency, unit, frequency | Levels, dates, history |
 | `get_market_window` | The newest published window of **one** series: 30 daily points or 6 weekly/monthly points, with `date`, `mid`, `low`, `high` | Other series, full history, the whole board |
 | `list_sectors` | Commodity sectors and publication families with series counts | Levels, dates, series URLs |
+| `get_available_services` | Catalog of CommodityScope services and access levels: CommodityScope MCP, My Desk, Partner API, CS Laboratory and Custom Analysis, with links and capabilities | Market data, prices, history, or any paid capability unlocked |
+
+The three market-data tools serve the projection directory. `get_available_services`
+is an informational catalog of CommodityScope services and access levels. It returns
+product metadata only — no market data — and it does not sell, authenticate or unlock
+paid services.
 
 Two transports implement the same contract:
 
@@ -78,8 +84,9 @@ production layout (`private-data/<buildId>` named by `dist/release.json`), then 
 newest local `tmp/public-data/<buildId>` build. For self-hosting, pass `--data` or
 set `CS_MCP_DATA_DIR` explicitly.
 
-The server never opens a database and never parses HTML: it only reads the
-projection directory. stdout carries the protocol; diagnostics go to stderr.
+The server never opens a database and never parses HTML: it reads the projection
+directory and, for `get_available_services`, the product catalog
+`public/mcp-services.json`. stdout carries the protocol; diagnostics go to stderr.
 
 ## Connect AI clients
 
@@ -248,15 +255,15 @@ php -S 127.0.0.1:8091 public/mcp.php
 ```
 
 The endpoint is `http://127.0.0.1:8091/mcp`. On a web server, ship `public/mcp.php`
-as `mcp.php` in the docroot (the hosted site maps `/mcp` to it). In the production
-layout the docroot contains `release.json` with `{"buildId": "..."}` and the
-projection lives in `../private-data/<buildId>/`; `CS_MCP_DATA_DIR` is the
-local-review override.
+as `mcp.php` and `public/mcp-services.json` as `mcp-services.json` in the docroot
+(the hosted site maps `/mcp` to it). In the production layout the docroot contains
+`release.json` with `{"buildId": "..."}` and the projection lives in
+`../private-data/<buildId>/`; `CS_MCP_DATA_DIR` is the local-review override.
 
 HTTP behaviour:
 
 - `POST` one JSON-RPC 2.0 object per request, `Content-Type: application/json`.
-- Server version `1.0.0`; supported protocol versions `2025-06-18`, `2025-03-26`,
+- Server version `1.1.0`; supported protocol versions `2025-06-18`, `2025-03-26`,
   `2024-11-05` (default `2025-06-18`).
 - `initialize` returns an `Mcp-Session-Id` header. Follow with
   `notifications/initialized` (202, empty body), then `tools/list` and
@@ -293,7 +300,7 @@ sessions, queries or client names) and is updated manually.
 ## Tests
 
 ```bash
-npm test                 # Node: data access, protocol, registry metadata (25 tests)
+npm test                 # Node: data access, protocol, registry metadata (26 tests)
 npm run test:mcp-http    # PHP ↔ Node parity on the same fixture (needs php in PATH)
 ```
 
@@ -311,6 +318,7 @@ mcp/tools.mjs           tool schemas, answers, process rate limit
 mcp/registry/server.json  Official MCP Registry metadata record
 mcp/test/               node:test suites and synthetic fixture
 public/mcp.php          Streamable HTTP endpoint
+public/mcp-services.json  Service catalog for get_available_services
 public/.well-known/mcp/server-card.json  discovery card
 scripts/testMcpHttp.mjs PHP ↔ Node parity test
 examples/               Ready-to-copy client configurations
@@ -327,7 +335,8 @@ This repository contains the **MCP server code only**. It does **not** contain t
 CommodityScope website, database, ingestion pipeline, calculation algorithms,
 methodology, published datasets or internal documentation; those remain
 proprietary and are not licensed here. The MCP server is a reader: it cannot
-calculate assessments and only serves a projection directory it is given.
+calculate assessments and only serves a projection directory it is given plus the
+static services catalog.
 
 The source code in this repository is licensed under the [MIT License](LICENSE).
 The license does not grant rights to the CommodityScope name or logo, or to any

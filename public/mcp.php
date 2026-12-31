@@ -4,9 +4,10 @@ declare(strict_types=1);
 /**
  * Public MCP endpoint (Streamable HTTP, JSON responses).
  *
- * Serves the same three read-only tools as `mcp/server.mjs`, straight from the
- * published projection that `data-gateway.php` also serves: one series window per
- * call, catalog metadata only, no full history, no SQLite.
+ * Serves the same read-only tools as `mcp/server.mjs`: three market-data tools
+ * straight from the published projection that `data-gateway.php` also serves
+ * (one series window per call, catalog metadata only, no full history, no SQLite)
+ * plus the free services catalog (`get_available_services`, product metadata only).
  *
  * Why PHP and not the Node server: the VPS has Apache + PHP-FPM and no Node
  * runtime, and the projection already lives next to the docroot. A single script
@@ -21,7 +22,7 @@ declare(strict_types=1);
 ini_set('display_errors', '0');
 
 const MCP_SERVER_NAME = 'commodityscope';
-const MCP_SERVER_VERSION = '1.0.0';
+const MCP_SERVER_VERSION = '1.1.0';
 const MCP_SITE_URL = 'https://commodityscope.com';
 const MCP_RATE_LIMIT = 120;
 const MCP_RATE_WINDOW = 3600;
@@ -37,6 +38,8 @@ CommodityScope publishes assessed prices for physical commodity markets, seaborn
 Workflow: call search_markets to find a series, then get_market_window to read its newest published window. One call returns one series: 30 points for daily series, 6 for weekly or monthly. Do not ask for the whole board or a full history: neither is available here, and the full history lives in My Desk.
 
 Every answer carries build_id, the canonical url, the public series code and as_of. Cite series_url when it is present, otherwise the url; quote the assessment date, and keep the basis and unit attached to the number. These are published assessments, not live exchange quotes.
+
+Free read-only commodity data is available through the tools here. Optional paid analytics are provided by CS Laboratory and Custom Analysis; call get_available_services for current offerings, prices and access requirements.
 TEXT;
 
 final class McpError extends Exception
@@ -781,6 +784,90 @@ function mcp_output_sectors_schema(): array
     ];
 }
 
+/** @return array<string,mixed> */
+function mcp_output_service_price_schema(): array
+{
+    return [
+        'type' => ['object', 'null'],
+        'required' => ['amount', 'currency', 'period'],
+        'properties' => [
+            'amount' => ['type' => 'number'],
+            'currency' => ['type' => 'string'],
+            'period' => ['type' => 'string'],
+        ],
+        'additionalProperties' => false,
+    ];
+}
+
+/** @return array<string,mixed> */
+function mcp_output_service_schema(): array
+{
+    return [
+        'type' => 'object',
+        'required' => ['id', 'name', 'category', 'description', 'access', 'status', 'requires_account', 'requires_api_key', 'price', 'pricing_note', 'url', 'action_url', 'capabilities', 'notes'],
+        'properties' => [
+            'id' => ['type' => 'string'],
+            'name' => ['type' => 'string'],
+            'category' => ['type' => 'string'],
+            'description' => ['type' => 'string'],
+            'access' => ['type' => 'string'],
+            'status' => ['type' => 'string'],
+            'requires_account' => ['type' => 'boolean'],
+            'requires_api_key' => ['type' => 'boolean'],
+            'price' => mcp_output_service_price_schema(),
+            'pricing_note' => ['type' => ['string', 'null']],
+            'url' => ['type' => 'string'],
+            'action_url' => ['type' => ['string', 'null']],
+            'capabilities' => ['type' => 'array', 'items' => ['type' => 'string']],
+            'notes' => ['type' => 'array', 'items' => ['type' => 'string']],
+        ],
+        'additionalProperties' => false,
+    ];
+}
+
+/** @return array<string,mixed> */
+function mcp_output_services_schema(): array
+{
+    return [
+        'type' => 'object',
+        'required' => ['source', 'build_id', 'generated_at', 'updated_at', 'count', 'services', 'note'],
+        'properties' => [
+            'source' => ['type' => 'string'],
+            'build_id' => ['type' => 'string'],
+            'generated_at' => ['type' => ['string', 'null']],
+            'updated_at' => ['type' => 'string'],
+            'count' => ['type' => 'integer', 'minimum' => 0],
+            'services' => ['type' => 'array', 'items' => mcp_output_service_schema()],
+            'note' => ['type' => 'string'],
+        ],
+        'additionalProperties' => false,
+    ];
+}
+
+/**
+ * Reads the public service catalog shipped beside the endpoint.
+ * The catalog contains product metadata only, never market data.
+ *
+ * @return array<string,mixed>
+ */
+function mcp_load_services(): array
+{
+    $raw = @file_get_contents(__DIR__ . '/mcp-services.json');
+    if ($raw === false) {
+        throw new McpError('services_unavailable', 'Cannot read the services catalog.');
+    }
+    $catalog = json_decode($raw, true);
+    if (
+        !is_array($catalog)
+        || !is_string($catalog['updated_at'] ?? null)
+        || !isset($catalog['services'])
+        || !is_array($catalog['services'])
+    ) {
+        throw new McpError('services_unavailable', 'The services catalog is malformed.');
+    }
+    return $catalog;
+}
+
 /** @return list<array<string,mixed>> */
 function mcp_tools(): array
 {
@@ -850,6 +937,14 @@ function mcp_tools(): array
             'inputSchema' => ['type' => 'object', 'properties' => new stdClass(), 'additionalProperties' => false],
             'outputSchema' => mcp_output_sectors_schema(),
             'annotations' => ['title' => 'List catalog sectors and families', 'readOnlyHint' => true, 'openWorldHint' => false],
+        ],
+        [
+            'name' => 'get_available_services',
+            'title' => 'List available CommodityScope services',
+            'description' => 'List CommodityScope products and services with their access levels, status, price when public, and where to request or open access. Covers the free read-only MCP tools, the free My Desk account, the Partner API (free key on request), CS Laboratory (paid analytics: request access, 30 USDT per month, first 100 members, price forecast is experimental) and Custom Analysis (paid, scoped per request). Informational only: this server remains read-only and free; it does not authenticate, sell or unlock any paid service. Takes no arguments.',
+            'inputSchema' => ['type' => 'object', 'properties' => new stdClass(), 'additionalProperties' => false],
+            'outputSchema' => mcp_output_services_schema(),
+            'annotations' => ['title' => 'List available CommodityScope services', 'readOnlyHint' => true, 'openWorldHint' => false],
         ],
     ];
 }
@@ -982,6 +1077,14 @@ function mcp_run_tool(string $name, mixed $rawArgs): array
                 'unassigned_family' => $families['unassigned'],
                 'families' => $families['families'],
                 'note' => 'Counts of published series per commodity sector and per publication family. `unassigned` and `unassigned_family` count rows whose catalog entry carries no such value. No levels and no dates.',
+            ];
+        case 'get_available_services':
+            $services = mcp_load_services();
+            return $provenance + [
+                'updated_at' => $services['updated_at'],
+                'count' => count($services['services']),
+                'services' => $services['services'],
+                'note' => 'Catalog of CommodityScope services and access levels. Informational only: the free MCP tools remain read-only and require no account, and paid or request-based services are activated separately at their URL. Capabilities describe each service; they are not tools of this server.',
             ];
         default:
             throw new McpError('unknown_tool', 'Tool "' . $name . '" is declared but not implemented.');

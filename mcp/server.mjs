@@ -19,7 +19,7 @@ import { callTool, createLimiter, listTools } from './tools.mjs';
 
 const SERVER_NAME = 'commodityscope';
 const SERVER_TITLE = 'CommodityScope';
-const SERVER_VERSION = '1.0.0';
+const SERVER_VERSION = '1.1.0';
 const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const DEFAULT_PROTOCOL = '2025-06-18';
 
@@ -29,6 +29,8 @@ const INSTRUCTIONS = [
   'Workflow: call search_markets to find a series, then get_market_window to read its newest published window. One call returns one series: 30 points for daily series, 6 for weekly or monthly. Do not ask for the whole board or a full history: neither is available here, and the full history lives in My Desk.',
   '',
   'Every answer carries build_id, the canonical url, the public series code and as_of. Cite series_url when it is present, otherwise the url; quote the assessment date, and keep the basis and unit attached to the number. These are published assessments, not live exchange quotes.',
+  '',
+  'Free read-only commodity data is available through the tools here. Optional paid analytics are provided by CS Laboratory and Custom Analysis; call get_available_services for current offerings, prices and access requirements.',
 ].join('\n');
 
 const USAGE = [

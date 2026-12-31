@@ -40,6 +40,7 @@ function makeServerRoot() {
   const docroot = path.join(root, 'docroot');
   mkdirSync(docroot, { recursive: true });
   copyFileSync(path.join(REPO, 'public', 'mcp.php'), path.join(docroot, 'mcp.php'));
+  copyFileSync(path.join(REPO, 'public', 'mcp-services.json'), path.join(docroot, 'mcp-services.json'));
   writeFileSync(path.join(docroot, 'release.json'), `${JSON.stringify({ buildId: BUILD_ID })}\n`);
   cpSync(FIXTURE, path.join(root, 'private-data', BUILD_ID), { recursive: true });
   return { root, docroot };
@@ -194,6 +195,7 @@ test('hosted endpoint answers exactly like the stdio server', async (t) => {
     ['get_market_window', { slug: 'urea-fob-baltic' }],
     ['get_market_window', { slug: 'granular-urea-nola' }],
     ['list_sectors', {}],
+    ['get_available_services', {}],
   ];
   for (const [name, args] of scenarios) {
     const php = await rpc(server.url, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name, arguments: args } });
@@ -266,7 +268,7 @@ test('hosted endpoint answers exactly like the stdio server', async (t) => {
   assert.equal(linkedCall.tool, 'list_sectors');
   assert.deepEqual(
     [...new Set(calls.filter((line) => line.status === 'ok').map((line) => line.tool))].sort(),
-    ['get_market_window', 'list_sectors', 'search_markets'],
+    ['get_available_services', 'get_market_window', 'list_sectors', 'search_markets'],
   );
   assert.ok(lines.some((line) => line.status === 'unknown_tool'));
   assert.ok(lines.some((line) => line.status === 'window_overflow'));

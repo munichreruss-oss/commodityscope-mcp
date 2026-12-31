@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-31
+
+### Added
+
+- `get_available_services`: a free read-only tool returning the CommodityScope
+  service catalog and access levels (CommodityScope MCP, My Desk, Partner API,
+  CS Laboratory, Custom Analysis), with links, public prices and capabilities.
+- Single service catalog file `public/mcp-services.json`, read by both the Node
+  and PHP servers.
+- A short, neutral sentence in `initialize.instructions` pointing to the services
+  catalog.
+- Node and PHP tests for the new tool, its output schema, and PHP / Node parity.
+
+### Changed
+
+- Runtime version bumped to 1.1.0. The paid services are informational catalog
+  entries only; no paid tools are exposed in `tools/list` and no paid capability
+  is unlocked by this server.
+
 ## [1.0.0] - 2026-12-31
 
 First stable release of the open-source CommodityScope MCP Server.
@@ -27,3 +46,4 @@ First stable release of the open-source CommodityScope MCP Server.
 - Aggregate hosted usage snapshot ([USAGE.md](USAGE.md)).
 
 [1.0.0]: https://github.com/munichreruss-oss/commodityscope-mcp/releases/tag/v1.0.0
+[1.1.0]: https://github.com/munichreruss-oss/commodityscope-mcp/releases/tag/v1.1.0

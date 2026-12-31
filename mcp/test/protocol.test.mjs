@@ -132,6 +132,7 @@ test('initialize negotiates the protocol and describes the server', async (t) =>
   assert.equal(response.result.serverInfo.name, 'commodityscope');
   assert.equal(response.result.capabilities.tools.listChanged, false);
   assert.ok(response.result.instructions.includes('get_market_window'));
+  assert.ok(response.result.instructions.includes('get_available_services'));
 });
 
 test('an unknown protocol version falls back to the newest supported one', async (t) => {
@@ -142,13 +143,13 @@ test('an unknown protocol version falls back to the newest supported one', async
   assert.equal(response.result.protocolVersion, '2025-06-18');
 });
 
-test('tools/list exposes the three read-only tools', async (t) => {
+test('tools/list exposes the four read-only tools', async (t) => {
   const client = startClient();
   t.after(() => client.close());
 
   const response = await client.request('tools/list', {});
   const names = response.result.tools.map((tool) => tool.name).sort();
-  assert.deepEqual(names, ['get_market_window', 'list_sectors', 'search_markets']);
+  assert.deepEqual(names, ['get_available_services', 'get_market_window', 'list_sectors', 'search_markets']);
   for (const tool of response.result.tools) {
     assert.equal(tool.annotations.readOnlyHint, true);
     assert.equal(tool.inputSchema.type, 'object');
@@ -217,6 +218,36 @@ test('list_sectors answers with counts', async (t) => {
   assert.equal(payload.unassigned_family, 3);
 });
 
+test('get_available_services returns the real service catalog and access terms', async (t) => {
+  const client = startClient();
+  t.after(() => client.close());
+
+  const response = await client.request('tools/call', { name: 'get_available_services', arguments: {} });
+  const payload = toolPayload(response);
+  assert.equal(payload.source, 'CommodityScope');
+  assert.equal(payload.updated_at, '2026-12-31');
+  assert.equal(payload.count, payload.services.length);
+  assert.deepEqual(
+    payload.services.map((service) => service.id).sort(),
+    ['commodityscope_mcp', 'cs_laboratory', 'custom_analysis', 'my_desk', 'partner_api'],
+  );
+
+  const mcp = payload.services.find((service) => service.id === 'commodityscope_mcp');
+  assert.equal(mcp.access, 'free');
+  assert.equal(mcp.price, null);
+  assert.equal(mcp.requires_account, false);
+  assert.equal(mcp.requires_api_key, false);
+
+  const laboratory = payload.services.find((service) => service.id === 'cs_laboratory');
+  assert.equal(laboratory.access, 'paid_request_access');
+  assert.equal(laboratory.status, 'early_access');
+  assert.deepEqual(laboratory.price, { amount: 30, currency: 'USDT', period: 'month' });
+  assert.equal(laboratory.action_url, 'https://commodityscope.com/laboratory#request');
+  assert.ok(laboratory.capabilities.includes('price_forecast'));
+  assert.ok(laboratory.notes.some((note) => note.includes('Experimental')));
+  assert.ok(payload.note.includes('not tools of this server'));
+});
+
 test('structuredContent satisfies each tool outputSchema', async (t) => {
   const client = startClient();
   t.after(() => client.close());
@@ -227,6 +258,7 @@ test('structuredContent satisfies each tool outputSchema', async (t) => {
     ['search_markets', { query: 'urea', limit: 2 }],
     ['get_market_window', { slug: 'granular-urea-nola' }],
     ['list_sectors', {}],
+    ['get_available_services', {}],
   ];
 
   for (const [name, args] of scenarios) {
@@ -261,6 +293,13 @@ test('tool errors are reported as tool results, not protocol failures', async (t
   const noSlug = await client.request('tools/call', { name: 'get_market_window', arguments: {} });
   assert.equal(noSlug.result.isError, true);
   assert.equal(JSON.parse(noSlug.result.content[0].text).error.code, 'invalid_arguments');
+
+  const extraArg = await client.request('tools/call', {
+    name: 'get_available_services',
+    arguments: { include_prices: true },
+  });
+  assert.equal(extraArg.result.isError, true);
+  assert.equal(JSON.parse(extraArg.result.content[0].text).error.code, 'invalid_arguments');
 });
 
 test('notifications get no answer and stdout stays protocol-only', async (t) => {
