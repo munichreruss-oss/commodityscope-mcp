@@ -1,5 +1,9 @@
 # CommodityScope MCP Server
 
+**14,034 tool calls · 777 market series accessed · 97.3% success rate · 32 days of production usage**
+
+<sub>Hosted endpoint, 2026-11-29 to 2026-12-30. Aggregates from production logs; see [USAGE.md](USAGE.md) for definitions and caveats.</sub>
+
 Read-only [Model Context Protocol](https://modelcontextprotocol.io) server for
 CommodityScope published market assessments. It gives an AI agent a narrow entry
 point to the published catalog and one series window at a time.
