@@ -1,0 +1,15 @@
+{
+  "name": "commodityscope-mcp",
+  "version": "0.3.0",
+  "description": "Read-only Model Context Protocol server for CommodityScope published market assessments.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "mcp:serve": "node mcp/server.mjs",
+    "test": "node --test mcp/test/data.test.mjs mcp/test/protocol.test.mjs mcp/test/registry.test.mjs",
+    "test:mcp-http": "node scripts/testMcpHttp.mjs"
+  }
+}

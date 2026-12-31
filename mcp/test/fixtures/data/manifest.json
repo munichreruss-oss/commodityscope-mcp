@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "buildId": "20260101T000000-testfixture",
+  "generatedAt": "2026-01-01T00:00:00.000Z",
+  "counts": {
+    "series": 5
+  },
+  "files": 7
+}

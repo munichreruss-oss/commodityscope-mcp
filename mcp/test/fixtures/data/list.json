@@ -1,0 +1,44 @@
+[
+  {
+    "slug": "urea-fob-baltic",
+    "name": "Urea — FOB Baltic",
+    "path": "/markets/urea-fob-baltic?series=CS-FERT-UREA-BALTIC",
+    "sector": "fertilizers",
+    "basis": "FOB Baltic",
+    "currency": "USD",
+    "unit": "USD/mt",
+    "frequency": "daily"
+  },
+  {
+    "slug": "granular-urea-nola",
+    "name": "Granular urea FOB NOLA",
+    "path": "/markets/granular-urea-nola",
+    "sector": "fertilizers",
+    "basis": "FOB NOLA",
+    "currency": "USD",
+    "unit": "USD/st",
+    "frequency": "weekly",
+    "family": "fertilizers",
+    "code": "CS-FERT-UREA-NOLA"
+  },
+  {
+    "slug": "uan-fob-baltic",
+    "name": "UAN FOB Baltic",
+    "path": "/markets/uan-fob-baltic?series=CS-FERT-UAN-BALTIC",
+    "sector": "fertilizers",
+    "basis": "FOB Baltic",
+    "currency": "USD",
+    "unit": "USD/mt",
+    "frequency": "daily"
+  },
+  {
+    "slug": "naphtha-mops-strip-fob-singapore-usd-bbl",
+    "name": "Naphtha MOPS strip",
+    "path": "/markets/naphtha-singapore-fob?series=CS-OIL-REF-SIN-NAPH-MOPS-STRIP",
+    "sector": "energy",
+    "basis": "FOB Singapore",
+    "currency": "USD",
+    "unit": "USD/bbl",
+    "frequency": "daily"
+  }
+]

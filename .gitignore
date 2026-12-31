@@ -1,0 +1,11 @@
+node_modules/
+npm-debug.log*
+*.log
+
+# Local runtime state of the HTTP server
+mcp-logs/
+private-data/
+tmp/
+
+.DS_Store
+Thumbs.db

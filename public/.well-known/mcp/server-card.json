@@ -1,0 +1,19 @@
+{
+  "serverInfo": {
+    "name": "commodityscope",
+    "version": "0.3.0",
+    "description": "Published commodity prices, seaborne freight and delivered costs with date, basis and unit."
+  },
+  "transport": {
+    "type": "streamable-http",
+    "endpoint": "https://commodityscope.com/mcp"
+  },
+  "capabilities": {
+    "tools": {
+      "listChanged": false
+    }
+  },
+  "authentication": {
+    "required": false
+  }
+}
