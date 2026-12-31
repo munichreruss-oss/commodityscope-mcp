@@ -21,7 +21,7 @@ declare(strict_types=1);
 ini_set('display_errors', '0');
 
 const MCP_SERVER_NAME = 'commodityscope';
-const MCP_SERVER_VERSION = '0.3.0';
+const MCP_SERVER_VERSION = '1.0.0';
 const MCP_SITE_URL = 'https://commodityscope.com';
 const MCP_RATE_LIMIT = 120;
 const MCP_RATE_WINDOW = 3600;

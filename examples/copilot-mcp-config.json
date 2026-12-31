@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "commodityscope": {
+      "type": "http",
+      "url": "https://commodityscope.com/mcp"
+    }
+  }
+}

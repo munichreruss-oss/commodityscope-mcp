@@ -19,7 +19,7 @@ import { callTool, createLimiter, listTools } from './tools.mjs';
 
 const SERVER_NAME = 'commodityscope';
 const SERVER_TITLE = 'CommodityScope';
-const SERVER_VERSION = '0.3.0';
+const SERVER_VERSION = '1.0.0';
 const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const DEFAULT_PROTOCOL = '2025-06-18';
 

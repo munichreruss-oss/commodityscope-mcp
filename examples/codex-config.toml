@@ -1,0 +1,15 @@
+# Codex CLI / IDE / desktop share this configuration.
+# Add to ~/.codex/config.toml, or to .codex/config.toml for one trusted project.
+
+# Hosted CommodityScope MCP endpoint (Streamable HTTP, no API key).
+[mcp_servers.commodityscope]
+url = "https://commodityscope.com/mcp"
+
+# Local stdio server instead: replace the block above with the lines below.
+# [mcp_servers.commodityscope]
+# command = "node"
+# args = [
+#   "/absolute/path/to/commodityscope-mcp/mcp/server.mjs",
+#   "--data",
+#   "/absolute/path/to/projection",
+# ]

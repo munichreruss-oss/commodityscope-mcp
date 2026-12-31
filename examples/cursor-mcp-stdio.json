@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "commodityscope": {
+      "command": "node",
+      "args": [
+        "/absolute/path/to/commodityscope-mcp/mcp/server.mjs",
+        "--data",
+        "/absolute/path/to/projection"
+      ]
+    }
+  }
+}

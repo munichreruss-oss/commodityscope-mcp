@@ -1,6 +1,6 @@
 {
   "name": "commodityscope-mcp",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "Read-only Model Context Protocol server for CommodityScope published market assessments.",
   "license": "MIT",
   "type": "module",

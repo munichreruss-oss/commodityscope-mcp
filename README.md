@@ -4,6 +4,9 @@ Read-only [Model Context Protocol](https://modelcontextprotocol.io) server for
 CommodityScope published market assessments. It gives an AI agent a narrow entry
 point to the published catalog and one series window at a time.
 
+[![CI](https://github.com/munichreruss-oss/commodityscope-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/munichreruss-oss/commodityscope-mcp/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Three tools:
 
 | Tool | Returns | Never returns |
@@ -20,7 +23,8 @@ Two transports implement the same contract:
 | `public/mcp.php` | Streamable HTTP, JSON responses (PHP); used by the hosted endpoint |
 
 The hosted instance is `https://commodityscope.com/mcp` (no API key; 120 calls per
-hour per session and IP). This repository is the server implementation only — see
+hour per session and IP). A snapshot of aggregate hosted usage is in
+[USAGE.md](USAGE.md). This repository is the server implementation only — see
 [Scope and license](#scope-and-license).
 
 ## Requirements
@@ -72,6 +76,122 @@ set `CS_MCP_DATA_DIR` explicitly.
 
 The server never opens a database and never parses HTML: it only reads the
 projection directory. stdout carries the protocol; diagnostics go to stderr.
+
+## Connect AI clients
+
+Two options:
+
+- **Hosted (no install):** add `https://commodityscope.com/mcp` as a Streamable
+  HTTP MCP server. No API key or authentication header is required; the limit is
+  120 tool calls per hour per session and IP.
+- **Local (stdio):** run `node /absolute/path/to/commodityscope-mcp/mcp/server.mjs
+  --data /absolute/path/to/projection` from your client configuration. The
+  projection directory is described below.
+
+Copy-paste files live in [`examples/`](examples/).
+
+### Codex
+
+Codex CLI, the IDE extension and the desktop app share `~/.codex/config.toml` (or
+`.codex/config.toml` in a trusted project):
+
+```toml
+[mcp_servers.commodityscope]
+url = "https://commodityscope.com/mcp"
+```
+
+Or from the CLI:
+
+```bash
+codex mcp add commodityscope --url https://commodityscope.com/mcp
+```
+
+For local stdio:
+
+```toml
+[mcp_servers.commodityscope]
+command = "node"
+args = ["/absolute/path/to/commodityscope-mcp/mcp/server.mjs", "--data", "/absolute/path/to/projection"]
+```
+
+See [`examples/codex-config.toml`](examples/codex-config.toml).
+
+### Claude Code
+
+```bash
+claude mcp add --transport http commodityscope https://commodityscope.com/mcp
+```
+
+Local stdio:
+
+```bash
+claude mcp add commodityscope -- node /absolute/path/to/commodityscope-mcp/mcp/server.mjs --data /absolute/path/to/projection
+```
+
+### Cursor
+
+Add to `.cursor/mcp.json` in a project or `~/.cursor/mcp.json` for the user:
+
+```json
+{
+  "mcpServers": {
+    "commodityscope": {
+      "url": "https://commodityscope.com/mcp"
+    }
+  }
+}
+```
+
+For local stdio use `command` and `args` instead of `url`; see
+[`examples/cursor-mcp-stdio.json`](examples/cursor-mcp-stdio.json).
+
+### GitHub Copilot in VS Code
+
+For the Copilot harness, use the portable `mcpServers` format in
+`~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json`), or in
+`.mcp.json` at the workspace root:
+
+```json
+{
+  "mcpServers": {
+    "commodityscope": {
+      "type": "http",
+      "url": "https://commodityscope.com/mcp"
+    }
+  }
+}
+```
+
+The legacy editor-managed `.vscode/mcp.json` uses a top-level `servers` object
+instead of `mcpServers`. See
+[`examples/copilot-mcp-config.json`](examples/copilot-mcp-config.json).
+
+### Gemini CLI
+
+```bash
+gemini mcp add --transport http commodityscope https://commodityscope.com/mcp
+```
+
+Or in `~/.gemini/settings.json` (or `.gemini/settings.json`). Gemini CLI uses
+`httpUrl` for Streamable HTTP; `url` means the legacy SSE transport:
+
+```json
+{
+  "mcpServers": {
+    "commodityscope": {
+      "httpUrl": "https://commodityscope.com/mcp"
+    }
+  }
+}
+```
+
+See [`examples/gemini-settings.json`](examples/gemini-settings.json).
+
+### Any other MCP client
+
+Use the Streamable HTTP endpoint `https://commodityscope.com/mcp` with no
+authentication headers, or start the stdio server as shown in
+[Quick start](#quick-start-stdio).
 
 ## Projection format
 
@@ -132,7 +252,7 @@ local-review override.
 HTTP behaviour:
 
 - `POST` one JSON-RPC 2.0 object per request, `Content-Type: application/json`.
-- Server version `0.3.0`; supported protocol versions `2025-06-18`, `2025-03-26`,
+- Server version `1.0.0`; supported protocol versions `2025-06-18`, `2025-03-26`,
   `2024-11-05` (default `2025-06-18`).
 - `initialize` returns an `Mcp-Session-Id` header. Follow with
   `notifications/initialized` (202, empty body), then `tools/list` and
@@ -158,6 +278,14 @@ Environment variables (all optional):
 | `CS_MCP_CF_RANGES` | — | Extra CIDR ranges trusted for `CF-Connecting-IP` |
 | `CS_SITE_URL` | `https://commodityscope.com` | Origin used for `url` in the Node reference server |
 
+## Usage
+
+Aggregate usage of the hosted endpoint is published in [USAGE.md](USAGE.md).
+Snapshot for 2026-11-29 to 2026-12-30 (32 complete UTC days): 14,034 valid tool
+calls, 13,650 successful (97.3%), 2,192 sessions read at least one series and 777
+distinct series were read. The snapshot contains aggregates only (no IPs,
+sessions, queries or client names) and is updated manually.
+
 ## Tests
 
 ```bash
@@ -172,6 +300,7 @@ server on an ephemeral port and compares every tool answer with the Node server.
 ## Layout
 
 ```text
+.github/workflows/ci.yml  GitHub Actions: Node tests and PHP / Node parity
 mcp/server.mjs          stdio transport, framing, JSON-RPC
 mcp/data.mjs            projection loading, catalog search, window checks
 mcp/tools.mjs           tool schemas, answers, process rate limit
@@ -180,6 +309,12 @@ mcp/test/               node:test suites and synthetic fixture
 public/mcp.php          Streamable HTTP endpoint
 public/.well-known/mcp/server-card.json  discovery card
 scripts/testMcpHttp.mjs PHP ↔ Node parity test
+examples/               Ready-to-copy client configurations
+CHANGELOG.md            Release history
+CONTRIBUTING.md         How to contribute
+SECURITY.md             Vulnerability reporting
+ROADMAP.md              Direction and scope
+USAGE.md                Aggregate hosted usage snapshot
 ```
 
 ## Scope and license
